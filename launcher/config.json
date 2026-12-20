@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "muted": false,
+  "display": "primary",
+  "maxDurationMs": 9500,
+  "antigravityArgs": "--remote-debugging-port=0"
+}

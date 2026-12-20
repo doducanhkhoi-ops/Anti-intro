@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="en" class="notranslate" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta http-equiv="Content-Language" content="en">
+<title>Antigravity Intro</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100vw; height: 100vh;
+    overflow: hidden; background: #000000;
+    user-select: none;
+  }
+  body.startup { cursor: none; }
+  body.preview { cursor: pointer; }
+  canvas {
+    position: fixed; inset: 0; width: 100vw; height: 100vh;
+    display: block; background: transparent;
+  }
+  #hud {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    font: 500 11px/1 "Segoe UI", system-ui, sans-serif;
+    color: rgba(255,255,255,0.48);
+    letter-spacing: 0.12em;
+    white-space: nowrap;
+    padding: 5px 12px; border-radius: 999px;
+    background: rgba(0,0,0,0.28);
+    opacity: 0; transition: opacity 280ms ease;
+    pointer-events: none;
+  }
+  body.preview #hud.show { opacity: 1; }
+  #hintBtn {
+    position: fixed; top: 16px; right: 16px;
+    padding: 7px 14px; border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    color: rgba(255,255,255,0.92);
+    font: 500 11px/1 "Segoe UI", system-ui, sans-serif;
+    letter-spacing: 0.08em;
+    display: none; pointer-events: auto;
+  }
+  #hintBtn.show { display: block; }
+  body.startup #hud, body.startup #hintBtn { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<audio id="sfx" src="intro-sfx-v9.wav" preload="auto"></audio>
+<div id="hud">F: FULLSCREEN · M: AUDIO · SPACE: REPLAY · ESC: CLOSE</div>
+<div id="hintBtn">CLICK TO ENABLE AUDIO</div>
+<script>
+(() => {
+  const VEC = {"closed": [[-0.451453, 0.446963], [-0.485676, 0.421655], [-0.463901, 0.379662], [-0.43131, 0.344216], [-0.402293, 0.305818], [-0.377561, 0.264514], [-0.356172, 0.221373], [-0.337274, 0.177083], [-0.320506, 0.131941], [-0.305245, 0.086265], [-0.291291, 0.040176], [-0.277898, -0.00608], [-0.265247, -0.052539], [-0.252306, -0.098923], [-0.238867, -0.145162], [-0.224703, -0.191182], [-0.209106, -0.236738], [-0.191475, -0.281541], [-0.170874, -0.325053], [-0.145829, -0.366141], [-0.114731, -0.402817], [-0.076363, -0.431632], [-0.03073, -0.445727], [0.017381, -0.446963], [0.064809, -0.43993], [0.106294, -0.415849], [0.14029, -0.381924], [0.167695, -0.342391], [0.189885, -0.299676], [0.208563, -0.255298], [0.224816, -0.209969], [0.23937, -0.164068], [0.252997, -0.117881], [0.265895, -0.071487], [0.278789, -0.025094], [0.292265, 0.021137], [0.305874, 0.067327], [0.32056, 0.113189], [0.336538, 0.158617], [0.354379, 0.203346], [0.374804, 0.246947], [0.398336, 0.28894], [0.425417, 0.328739], [0.456831, 0.365208], [0.485676, 0.403365], [0.471366, 0.442465], [0.423897, 0.440728], [0.382764, 0.416127], [0.345757, 0.385331], [0.312191, 0.350846], [0.281922, 0.313409], [0.254589, 0.273775], [0.229497, 0.232672], [0.205231, 0.191075], [0.18048, 0.149767], [0.153113, 0.110162], [0.120383, 0.074918], [0.080468, 0.048314], [0.034057, 0.036468], [-0.014058, 0.035705], [-0.061379, 0.043625], [-0.103484, 0.066639], [-0.13802, 0.100009], [-0.166781, 0.138586], [-0.192112, 0.179538], [-0.216313, 0.221173], [-0.241173, 0.262417], [-0.267773, 0.302555], [-0.297134, 0.340718], [-0.32998, 0.375905], [-0.365809, 0.408033], [-0.405229, 0.435609]], "outer": [[-0.456623, 0.448838], [-0.473871, 0.442767], [-0.484913, 0.428885], [-0.483679, 0.410901], [-0.475464, 0.394583], [-0.464252, 0.380129], [-0.451747, 0.366753], [-0.439289, 0.35333], [-0.427282, 0.339496], [-0.416093, 0.324991], [-0.40524, 0.310239], [-0.395153, 0.294944], [-0.385871, 0.279147], [-0.376798, 0.26323], [-0.368572, 0.246857], [-0.360378, 0.230468], [-0.352686, 0.213844], [-0.345501, 0.19699], [-0.338518, 0.180051], [-0.331777, 0.163018], [-0.32546, 0.145821], [-0.319426, 0.128528], [-0.313478, 0.111199], [-0.307834, 0.093769], [-0.302186, 0.076346], [-0.296774, 0.058844], [-0.291725, 0.041243], [-0.286329, 0.023744], [-0.281367, 0.006111], [-0.27662, -0.011574], [-0.271858, -0.029254], [-0.266804, -0.046857], [-0.261843, -0.064489], [-0.257027, -0.082151], [-0.252107, -0.099795], [-0.247052, -0.117387], [-0.24194, -0.134977], [-0.236889, -0.152577], [-0.231302, -0.170012], [-0.22586, -0.187491], [-0.220306, -0.204944], [-0.214364, -0.22227], [-0.208066, -0.239473], [-0.201759, -0.256674], [-0.194919, -0.273668], [-0.187641, -0.290479], [-0.179967, -0.307111], [-0.171761, -0.323494], [-0.162914, -0.339535], [-0.153364, -0.355166], [-0.142916, -0.370215], [-0.131701, -0.384702], [-0.119339, -0.398212], [-0.106221, -0.410998], [-0.091741, -0.422221], [-0.076177, -0.431854], [-0.059623, -0.439695], [-0.042194, -0.445283], [-0.024029, -0.447521], [-0.005722, -0.44823], [0.012599, -0.448211], [0.030905, -0.447473], [0.049063, -0.445158], [0.066461, -0.439502], [0.082972, -0.431578], [0.098503, -0.421877], [0.112957, -0.410618], [0.126228, -0.397999], [0.138379, -0.384311], [0.149773, -0.369963], [0.160039, -0.354795], [0.169568, -0.339153], [0.178211, -0.323003], [0.186641, -0.306749], [0.194281, -0.290104], [0.201417, -0.27323], [0.208226, -0.256219], [0.214543, -0.239022], [0.220804, -0.221806], [0.226658, -0.204444], [0.232369, -0.187044], [0.237772, -0.169549], [0.242857, -0.151966], [0.248197, -0.134446], [0.253282, -0.116853], [0.25818, -0.099212], [0.263078, -0.081562], [0.26822, -0.063989], [0.272979, -0.046307], [0.277679, -0.028609], [0.282975, -0.011076], [0.288137, 0.006497], [0.293117, 0.024125], [0.298285, 0.041689], [0.303675, 0.05919], [0.308735, 0.076788], [0.314405, 0.094203], [0.320055, 0.111624], [0.325963, 0.128959], [0.33199, 0.146253], [0.338386, 0.163419], [0.345025, 0.180491], [0.351995, 0.197434], [0.359142, 0.214301], [0.366801, 0.23094], [0.374995, 0.247329], [0.38341, 0.2636], [0.392583, 0.279459], [0.402156, 0.29508], [0.412253, 0.310361], [0.422896, 0.325272], [0.434149, 0.339723], [0.446137, 0.353574], [0.4586, 0.366991], [0.471164, 0.380308], [0.481717, 0.395262], [0.488529, 0.41217], [0.487295, 0.430131], [0.474168, 0.442301], [0.456463, 0.446885]], "inner": [[-0.442951, 0.448838], [-0.429984, 0.445613], [-0.41731, 0.441398], [-0.405196, 0.435768], [-0.393861, 0.428716], [-0.382976, 0.420965], [-0.37222, 0.413036], [-0.361685, 0.404813], [-0.351435, 0.39624], [-0.341504, 0.387302], [-0.331991, 0.377917], [-0.322542, 0.368467], [-0.31316, 0.358952], [-0.304182, 0.349062], [-0.295581, 0.338836], [-0.287231, 0.328403], [-0.279072, 0.317823], [-0.271096, 0.307101], [-0.263386, 0.296189], [-0.255857, 0.28515], [-0.248564, 0.273957], [-0.241365, 0.2627], [-0.234377, 0.25131], [-0.227373, 0.239929], [-0.220608, 0.228406], [-0.213769, 0.216925], [-0.207038, 0.205381], [-0.200399, 0.193784], [-0.193716, 0.182212], [-0.186844, 0.170751], [-0.179965, 0.159293], [-0.172937, 0.147928], [-0.165574, 0.136776], [-0.158137, 0.125673], [-0.150171, 0.114943], [-0.1418, 0.104535], [-0.133222, 0.094289], [-0.124314, 0.084336], [-0.114333, 0.075452], [-0.104014, 0.066964], [-0.093078, 0.059293], [-0.081542, 0.052548], [-0.069546, 0.046673], [-0.057088, 0.041848], [-0.04422, 0.038267], [-0.031053, 0.036016], [-0.017746, 0.034821], [-0.004396, 0.034244], [0.008966, 0.034141], [0.022324, 0.034518], [0.035645, 0.035554], [0.048848, 0.037575], [0.061765, 0.04098], [0.074343, 0.045484], [0.086472, 0.051081], [0.098004, 0.05783], [0.109079, 0.065302], [0.119334, 0.073866], [0.128902, 0.083192], [0.138347, 0.092646], [0.147205, 0.102646], [0.15535, 0.113234], [0.163355, 0.123929], [0.170959, 0.134918], [0.178179, 0.146161], [0.185315, 0.157459], [0.19221, 0.168903], [0.198994, 0.180416], [0.20573, 0.191956], [0.212406, 0.203532], [0.219205, 0.215036], [0.225869, 0.226619], [0.23274, 0.238081], [0.239588, 0.249553], [0.246566, 0.260949], [0.253652, 0.272279], [0.260938, 0.28348], [0.268351, 0.2946], [0.276081, 0.305497], [0.284004, 0.316257], [0.292225, 0.326793], [0.300462, 0.337315], [0.309186, 0.347436], [0.318078, 0.357407], [0.327063, 0.367289], [0.336513, 0.376739], [0.346341, 0.385785], [0.356313, 0.394675], [0.366512, 0.403311], [0.376959, 0.411644], [0.387543, 0.419803], [0.398471, 0.427493], [0.409694, 0.434739], [0.421793, 0.440383], [0.434574, 0.444246], [0.447674, 0.446885]]};
+  const DUR = 5.00;
+  const PEAK_T = 4.82;
+  const qs = new URLSearchParams(location.search);
+  const renderMode = qs.get('render') === '1';
+  const preview = !renderMode && qs.get('preview') === '1';
+  const loopMode = !renderMode && qs.get('loop') === '1';
+  const extAudio = qs.get('extAudio') === '1';
+  const mutedInit = qs.get('muted') === '1';
+  const maxMs = parseInt(qs.get('maxMs') || '8500', 10);
+
+  if (!renderMode) {
+    document.body.classList.add(preview ? 'preview' : 'startup');
+    if (!preview) {
+      try { document.getElementById('hud')?.remove(); document.getElementById('hintBtn')?.remove(); } catch {}
+    }
+  }
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const sfx = document.getElementById('sfx');
+  const hud = document.getElementById('hud');
+  const hintBtn = document.getElementById('hintBtn');
+
+  // Offscreen subtle OLED grain tile
+  const grainCanvas = document.createElement('canvas');
+  grainCanvas.width = 256; grainCanvas.height = 256;
+  const gCtx = grainCanvas.getContext('2d');
+  const gImg = gCtx.createImageData(256, 256);
+  let seed = 918273;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < gImg.data.length; i += 4) {
+    const v = (rand() * 255) | 0;
+    gImg.data[i] = v; gImg.data[i+1] = v; gImg.data[i+2] = v; gImg.data[i+3] = 7;
+  }
+  gCtx.putImageData(gImg, 0, 0);
+  const grainPat = ctx.createPattern(grainCanvas, 'repeat');
+
+  // Pre-seeded anti-gravity drifting dream motes
+  const motes = Array.from({ length: 56 }, () => ({
+    x: (rand() - 0.5) * 1.2,
+    y0: (rand() - 0.25) * 0.95,
+    speed: 0.036 + rand() * 0.085,
+    amp: 0.008 + rand() * 0.022,
+    freq: 0.55 + rand() * 1.1,
+    phase: rand() * Math.PI * 2,
+    r: 0.8 + rand() * 1.8,
+    col: ['#7EC4FF', '#7BE39A', '#FFE07A', '#FF8E82', '#FFFFFF'][(rand() * 5) | 0],
+    alpha: 0.24 + rand() * 0.52,
+    delay: rand() * 1.4,
+  }));
+
+  // Sword Art Online "Link Start" delicate luminous speed-streaks rushing straight past camera!
+  const saoStreaks = Array.from({ length: 48 }, (_, i) => ({
+    ang: (i / 48) * Math.PI * 2 + (rand() - 0.5) * 0.14,
+    phase: rand(),
+    speed: 1.25 + rand() * 1.65,
+    len: 0.14 + rand() * 0.34,
+    w: 0.9 + rand() * 2.1,
+    col: ['#FFFFFF', '#9FD8FF', '#8EEBB2', '#FFE89E', '#FFA6A0'][i % 5],
+    alpha: 0.28 + rand() * 0.52,
+  }));
+
+  // Build infinite-resolution unit Path2D (centered at 0,0)
+  function makeSmoothClosedPath(pts) {
+    const p = new Path2D();
+    const n = pts.length;
+    p.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 0; i < n; i++) {
+      const pm1 = pts[(i - 1 + n) % n], pa = pts[i], pb = pts[(i + 1) % n], pp2 = pts[(i + 2) % n];
+      p.bezierCurveTo(
+        pa[0] + (pb[0] - pm1[0]) / 6, pa[1] + (pb[1] - pm1[1]) / 6,
+        pb[0] - (pp2[0] - pa[0]) / 6, pb[1] - (pp2[1] - pa[1]) / 6,
+        pb[0], pb[1]
+      );
+    }
+    p.closePath();
+    return p;
+  }
+  const archPathUnit = makeSmoothClosedPath(VEC.closed);
+
+  // Pre-bake feathered velvety glow sprites + crisp base logo sprite for silky fast optical blur!
+  const glowBuf = document.createElement('canvas');
+  glowBuf.width = 512; glowBuf.height = 512;
+  const glowWide = document.createElement('canvas');
+  const glowTight = document.createElement('canvas');
+
+  function paintArchInto(gctx, scalePx, t = 0, withSheen = 0) {
+    gctx.save();
+    gctx.scale(scalePx, scalePx);
+    gctx.clip(archPathUnit);
+    const d1x = Math.sin(t * 1.1) * 0.04, d1y = Math.cos(t * 0.9) * 0.028;
+    const d2x = Math.cos(t * 1.25) * 0.042, d2y = Math.sin(t * 1.0) * 0.028;
+
+    const gb = gctx.createRadialGradient(0, 0.18, 0.02, 0, 0.15, 0.65);
+    gb.addColorStop(0, '#2A7BFF'); gb.addColorStop(0.58, '#3D8DF9'); gb.addColorStop(1, '#58B0FF');
+    gctx.fillStyle = gb; gctx.fillRect(-0.7, -0.7, 1.4, 1.4);
+
+    const gSky = gctx.createRadialGradient(-0.34 + d1x * 0.3, 0.34, 0, -0.34, 0.34, 0.38);
+    gSky.addColorStop(0, 'rgba(116,214,255,0.95)'); gSky.addColorStop(1, 'rgba(59,138,247,0)');
+    gctx.fillStyle = gSky; gctx.fillRect(-0.7, -0.7, 1.4, 1.4);
+
+    const gg = gctx.createRadialGradient(-0.18 + d1x, -0.17 + d1y, 0, -0.18, -0.17, 0.34);
+    gg.addColorStop(0, 'rgba(92,226,120,0.98)'); gg.addColorStop(0.55, 'rgba(116,204,120,0.68)'); gg.addColorStop(1, 'rgba(92,226,120,0)');
+    gctx.fillStyle = gg; gctx.fillRect(-0.7, -0.7, 1.4, 1.4);
+
+    const gr = gctx.createRadialGradient(0.14 + d2x, -0.24 + d2y, 0, 0.14, -0.24, 0.33);
+    gr.addColorStop(0, 'rgba(255,78,66,0.98)'); gr.addColorStop(0.52, 'rgba(240,98,116,0.72)'); gr.addColorStop(1, 'rgba(240,98,116,0)');
+    gctx.fillStyle = gr; gctx.fillRect(-0.7, -0.7, 1.4, 1.4);
+
+    const ga = gctx.createRadialGradient(-0.04 + d1x * 0.4, -0.35 + d2y * 0.4, 0, -0.04, -0.35, 0.25);
+    ga.addColorStop(0, 'rgba(255,218,64,0.98)'); ga.addColorStop(0.56, 'rgba(248,166,48,0.74)'); ga.addColorStop(1, 'rgba(255,218,64,0)');
+    gctx.fillStyle = ga; gctx.fillRect(-0.7, -0.7, 1.4, 1.4);
+
+    const gv = gctx.createRadialGradient(0.24, 0.02, 0, 0.24, 0.02, 0.26);
+    gv.addColorStop(0, 'rgba(138,126,252,0.44)'); gv.addColorStop(1, 'rgba(138,126,252,0)');
+    gctx.fillStyle = gv; gctx.fillRect(-0.7, -0.7, 1.4, 1.4);
+
+    gctx.globalCompositeOperation = 'screen';
+    gctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    gctx.lineWidth = 0.007;
+    gctx.stroke(archPathUnit);
+
+    if (withSheen > 0 && withSheen < 1) {
+      const sx = lerp(-0.95, 0.95, easeInOutCubic(withSheen));
+      const sg = gctx.createLinearGradient(sx - 0.16, -0.45, sx + 0.16, 0.45);
+      sg.addColorStop(0, 'rgba(255,255,255,0)');
+      sg.addColorStop(0.45, 'rgba(255,255,255,0.58)');
+      sg.addColorStop(0.55, 'rgba(255,255,255,0.58)');
+      sg.addColorStop(1, 'rgba(255,255,255,0)');
+      gctx.fillStyle = sg; gctx.fillRect(-0.7, -0.7, 1.4, 1.4);
+    }
+    gctx.globalCompositeOperation = 'source-over';
+    gctx.restore();
+  }
+
+  function initSprites() {
+    const c0 = glowBuf.getContext('2d');
+    c0.clearRect(0, 0, 512, 512);
+    c0.save(); c0.translate(256, 256);
+    paintArchInto(c0, 260, 0, 0);
+    c0.restore();
+
+    glowWide.width = 512; glowWide.height = 512;
+    const gw = glowWide.getContext('2d');
+    gw.filter = 'blur(36px) saturate(1.38)';
+    gw.drawImage(glowBuf, 0, 0); gw.filter = 'none';
+
+    glowTight.width = 512; glowTight.height = 512;
+    const gt = glowTight.getContext('2d');
+    gt.filter = 'blur(12px) saturate(1.25)';
+    gt.drawImage(glowBuf, 0, 0); gt.filter = 'none';
+  }
+  initSprites();
+
+  // Math helpers
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const seg = (t, a, b) => clamp((t - a) / Math.max(b - a, 1e-6));
+  const easeOutExpo = x => x >= 1 ? 1 : 1 - Math.pow(2, -10 * x);
+  const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+  const easeInOutCubic = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  const easeInQuart = x => x * x * x * x;
+  const envBell = (t, a, pk, b) => {
+    const u = seg(t, a, pk), d = seg(t, pk, b);
+    return (u * u * (3 - 2 * u)) * (1 - d * d * (3 - 2 * d));
+  };
+
+  function springM3(x) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    const zeta = 0.65, omega = 12.2;
+    const wd = omega * Math.sqrt(1 - zeta * zeta);
+    return 1 - Math.exp(-zeta * omega * x) * (Math.cos(wd * x) + (zeta * omega / wd) * Math.sin(wd * x));
+  }
+
+  function archColor(u, a = 1) {
+    const stops = [
+      [0.00, [88, 174, 255]], [0.24, [92, 226, 126]], [0.46, [255, 220, 72]],
+      [0.54, [248, 152, 54]], [0.72, [255, 82, 74]],  [0.87, [138, 132, 252]],
+      [1.00, [74, 158, 255]],
+    ];
+    u = clamp(u);
+    for (let i = 0; i < stops.length - 1; i++) {
+      const [p0, c0] = stops[i], [p1, c1] = stops[i + 1];
+      if (u >= p0 && u <= p1) {
+        const f = (u - p0) / (p1 - p0);
+        return `rgba(${Math.round(lerp(c0[0], c1[0], f))},${Math.round(lerp(c0[1], c1[1], f))},${Math.round(lerp(c0[2], c1[2], f))},${a})`;
+      }
+    }
+    return `rgba(74,158,255,${a})`;
+  }
+
+  function tracePoly(pts, scale, cx, cy, f0, f1) {
+    const n = pts.length;
+    const i0 = clamp(f0) * (n - 1), i1 = clamp(f1) * (n - 1);
+    if (Math.abs(i1 - i0) < 0.001) return null;
+    const lo = Math.min(i0, i1), hi = Math.max(i0, i1);
+    const sample = idx => {
+      const a = Math.floor(idx), b = Math.min(n - 1, a + 1), f = idx - a;
+      return [cx + lerp(pts[a][0], pts[b][0], f) * scale, cy + lerp(pts[a][1], pts[b][1], f) * scale];
+    };
+    ctx.beginPath();
+    const ps = sample(lo);
+    ctx.moveTo(ps[0], ps[1]);
+    for (let k = Math.ceil(lo); k <= Math.floor(hi); k++) {
+      ctx.lineTo(cx + pts[k][0] * scale, cy + pts[k][1] * scale);
+    }
+    const pe = sample(hi);
+    ctx.lineTo(pe[0], pe[1]);
+    return i1 >= i0 ? pe : ps;
+  }
+
+  function drawSpectrumStroke(pts, scale, cx, cy, startF, endF, lw, alpha, glowBlur = 14) {
+    if (alpha <= 0.004 || Math.abs(endF - startF) < 0.004) return null;
+    const lo = Math.min(startF, endF), hi = Math.max(startF, endF);
+    const steps = 24;
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.lineWidth = lw; ctx.shadowBlur = glowBlur;
+    let tip = null;
+    for (let s = 0; s < steps; s++) {
+      const f0 = lerp(lo, hi, s / steps), f1 = lerp(lo, hi, (s + 1.05) / steps);
+      const mid = (f0 + f1) * 0.5;
+      ctx.strokeStyle = archColor(mid, alpha);
+      ctx.shadowColor = archColor(mid, alpha * 0.9);
+      const p = tracePoly(pts, scale, cx, cy, f0, Math.min(hi, f1));
+      ctx.stroke();
+      if (s === steps - 1) tip = p;
+    }
+    ctx.restore();
+    return endF >= startF ? tip : null;
+  }
+
+  function drawAnamorphicFlare(x, y, radius, alpha, color = '128,200,255', streakLen = 0) {
+    if (alpha <= 0.004) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const gr = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gr.addColorStop(0.00, `rgba(255,255,255,${alpha})`);
+    gr.addColorStop(0.18, `rgba(${color},${alpha * 0.72})`);
+    gr.addColorStop(0.55, `rgba(${color},${alpha * 0.14})`);
+    gr.addColorStop(1.00, `rgba(${color},0)`);
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2); ctx.fill();
+    if (streakLen > 2) {
+      const sg = ctx.createLinearGradient(x - streakLen, y, x + streakLen, y);
+      sg.addColorStop(0.0, `rgba(${color},0)`);
+      sg.addColorStop(0.32, `rgba(${color},${alpha * 0.36})`);
+      sg.addColorStop(0.50, `rgba(255,255,255,${alpha * 0.88})`);
+      sg.addColorStop(0.68, `rgba(${color},${alpha * 0.36})`);
+      sg.addColorStop(1.0, `rgba(${color},0)`);
+      ctx.strokeStyle = sg; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(x - streakLen, y); ctx.lineTo(x + streakLen, y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  let W = 1280, H = 720, DPR = 1;
+  function resize() {
+    DPR = renderMode ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth || 1280;
+    H = window.innerHeight || 720;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  function renderFrame(t) {
+    t = clamp(t, 0, DUR);
+    const baseUnit = Math.min(W, H);
+    // EXACT dead-center screen coordinates -> logo charges STRAIGHT INTO YOUR FACE symmetrically!
+    const CX = W * 0.5;
+    const CY = H * 0.5;
+    const LOGO_SIZE = baseUnit * 0.43;
+
+    // 0. Deep OLED base background gradually lifting softly right as SAO light-entry begins!
+    const preGlow = easeInOutCubic(seg(t, 3.55, 4.48));
+    const whiteOut = easeInOutCubic(seg(t, 3.92, 4.66));
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle dreamy indigo-sky atmospheric aura awakening from center as dive begins
+    if (preGlow > 0.005) {
+      const bgGrad = ctx.createRadialGradient(CX, CY, 0, CX, CY, Math.hypot(W, H) * 0.65);
+      bgGrad.addColorStop(0.0, `rgba(175,215,255,${preGlow * 0.45})`);
+      bgGrad.addColorStop(0.45, `rgba(60,110,200,${preGlow * 0.25})`);
+      bgGrad.addColorStop(1.0, `rgba(18,32,68,${preGlow * 0.18})`);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // DEAD-CENTER straight-at-camera rush state (3.48 -> 4.62s)
+    // Anticipation recoil 1.00 -> 0.93, then explosive straight rush 0.93 -> 19.5x!
+    const recoilT = seg(t, 3.48, 3.84);
+    const diveT = seg(t, 3.84, 4.62);
+    const rushScale = recoilT < 1
+      ? lerp(1.0, 0.93, Math.sin(recoilT * Math.PI * 0.5))
+      : lerp(0.93, 19.5, Math.pow(diveT, 3.2));
+
+    // Real optical soft-focus blur + smooth dissolve INTO the blinding dreamy light!
+    const diveBlurPx = diveT > 0 ? lerp(0, 28, Math.pow(diveT, 1.55)) : 0;
+    const logoRushAlpha = 1 - easeInOutCubic(seg(t, 4.02, 4.54));
+
+    // 1. Floating dreamy anti-gravity motes (accelerate outward past camera during rush!)
+    ctx.save();
+    for (const m of motes) {
+      const mt = t - m.delay * 0.25;
+      if (mt < 0) continue;
+      const mIn = easeOutCubic(seg(mt, 0, 0.8));
+      let px = CX + m.x * baseUnit + Math.sin(mt * m.freq + m.phase) * m.amp * baseUnit;
+      let py = CY + m.y0 * baseUnit - mt * m.speed * baseUnit;
+      if (diveT > 0) {
+        const push = 1 + Math.pow(diveT, 2.5) * 6.5;
+        px = CX + (px - CX) * push;
+        py = CY + (py - CY) * push;
+      }
+      const a = m.alpha * mIn * lerp(0.62, 0.36, seg(t, 2.3, 3.5)) * (1 - seg(t, 4.52, 4.82));
+      if (a <= 0.01) continue;
+      ctx.fillStyle = m.col;
+      ctx.globalAlpha = a;
+      ctx.beginPath(); ctx.arc(px, py, m.r * (1 + diveT * 2.2), 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. PHASE 1 (0.04 -> 0.98s): Dreamy luminous horizon & soft flare
+    const lineIn = easeOutExpo(seg(t, 0.05, 0.56));
+    const lineOut = 1 - easeInOutCubic(seg(t, 0.58, 1.05));
+    const lineVis = lineIn * lineOut;
+    if (lineVis > 0.004) {
+      const span = baseUnit * 0.48 * lineIn;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      const lg = ctx.createLinearGradient(CX - span, CY, CX + span, CY);
+      lg.addColorStop(0.00, 'rgba(90,175,255,0)');
+      lg.addColorStop(0.26, `rgba(110,195,255,${0.78 * lineVis})`);
+      lg.addColorStop(0.50, `rgba(255,255,255,${0.95 * lineVis})`);
+      lg.addColorStop(0.74, `rgba(255,155,145,${0.75 * lineVis})`);
+      lg.addColorStop(1.00, 'rgba(255,155,145,0)');
+      ctx.strokeStyle = lg; ctx.lineWidth = lerp(2.1, 0.85, seg(t, 0.35, 1.0));
+      ctx.shadowColor = 'rgba(110,195,255,0.85)'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.moveTo(CX - span, CY); ctx.lineTo(CX + span, CY); ctx.stroke();
+      const spEnv = Math.sin(seg(t, 0.04, 0.72) * Math.PI);
+      drawAnamorphicFlare(CX, CY, baseUnit * 0.095 * spEnv, spEnv * 0.90, '145,210,255', baseUnit * 0.16 * spEnv);
+      ctx.restore();
+    }
+
+    // 3. PHASE 2 (0.46 -> 2.25s): Double wireframe orbital rings + 4 luminous comet ribbons
+    const orbIn = easeOutExpo(seg(t, 0.46, 1.05));
+    const orbOut = 1 - easeInOutCubic(seg(t, 1.56, 2.25));
+    const orbVis = orbIn * orbOut;
+    if (orbVis > 0.004) {
+      const rO = baseUnit * lerp(0.36, 0.255, easeInOutCubic(seg(t, 0.46, 1.65)));
+      const rI = rO * 0.72;
+      ctx.save(); ctx.translate(CX, CY); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = `rgba(120,185,255,${0.25 * orbVis})`; ctx.lineWidth = 1.0;
+      ctx.beginPath(); ctx.arc(0, 0, rO, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,255,${0.12 * orbVis})`;
+      ctx.setLineDash([4, 10]); ctx.lineDashOffset = -t * 48;
+      ctx.beginPath(); ctx.arc(0, 0, rI, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+
+      const comets = [
+        { ang0: Math.PI * 0.80, col: '90,175,255', tilt: 0.42, sy: 0.52, dir: 1 },
+        { ang0: Math.PI * 1.30, col: '96,226,130', tilt: -0.38, sy: 0.54, dir: -1 },
+        { ang0: Math.PI * 1.80, col: '255,218,74', tilt: 0.16, sy: 0.68, dir: 1 },
+        { ang0: Math.PI * 0.30, col: '255,96,86',  tilt: -0.58, sy: 0.50, dir: -1 },
+      ];
+      const tight = lerp(1.0, 0.54, easeInOutCubic(seg(t, 1.05, 1.85)));
+      const arcL = lerp(0.62, 1.42, easeOutCubic(seg(t, 0.50, 1.3)));
+      for (const cm of comets) {
+        ctx.save();
+        ctx.rotate(cm.tilt * lerp(1, 0.14, easeInOutCubic(seg(t, 1.15, 1.95))));
+        const rx = rO * 1.04 * tight;
+        const ry = rO * lerp(cm.sy, 0.96, easeInOutCubic(seg(t, 1.15, 1.95))) * tight;
+        const head = cm.ang0 + cm.dir * (t - 0.46) * 2.9;
+        for (let i = 0; i < 18; i++) {
+          const f0 = i / 18, f1 = (i + 1) / 18;
+          const a0 = head - cm.dir * arcL * (1 - f0), a1 = head - cm.dir * arcL * (1 - f1);
+          ctx.strokeStyle = `rgba(${cm.col},${orbVis * Math.pow(f1, 1.85) * 0.88})`;
+          ctx.lineWidth = lerp(0.7, 3.8, f1); ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(Math.cos(a0) * rx, Math.sin(a0) * ry); ctx.lineTo(Math.cos(a1) * rx, Math.sin(a1) * ry); ctx.stroke();
+        }
+        drawAnamorphicFlare(Math.cos(head) * rx, Math.sin(head) * ry, 13, orbVis * 0.82, cm.col, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // 4. PHASE 3 (1.18 -> 2.40s): Pure vector arch contour draw-on
+    const drawProg = easeInOutCubic(seg(t, 1.18, 2.08));
+    const innerProg = easeInOutCubic(seg(t, 1.38, 2.15));
+    const strokeFade = 1 - easeInOutCubic(seg(t, 2.22, 2.68));
+    if (drawProg > 0.004 && strokeFade > 0.004) {
+      const tipL = drawSpectrumStroke(VEC.outer, LOGO_SIZE, CX, CY, 0.0, drawProg * 0.50, 2.7, 0.95 * strokeFade, 16);
+      const tipR = drawSpectrumStroke(VEC.outer, LOGO_SIZE, CX, CY, 1.0, 1.0 - drawProg * 0.50, 2.7, 0.95 * strokeFade, 16);
+      if (innerProg > 0.004) {
+        drawSpectrumStroke(VEC.inner, LOGO_SIZE, CX, CY, 0.0, innerProg * 0.50, 1.85, 0.78 * strokeFade, 12);
+        drawSpectrumStroke(VEC.inner, LOGO_SIZE, CX, CY, 1.0, 1.0 - innerProg * 0.50, 1.85, 0.78 * strokeFade, 12);
+      }
+      const tipV = strokeFade * (1 - seg(t, 2.02, 2.24));
+      if (tipL && tipV > 0.01) drawAnamorphicFlare(tipL[0], tipL[1], 19, tipV * 0.85, '140,240,170', 0);
+      if (tipR && tipV > 0.01) drawAnamorphicFlare(tipR[0], tipR[1], 19, tipV * 0.85, '255,145,135', 0);
+      const apexEnv = Math.exp(-Math.pow((t - 2.18) / 0.14, 2));
+      if (apexEnv > 0.015) {
+        drawAnamorphicFlare(CX, CY - LOGO_SIZE * 0.44, baseUnit * 0.12 * apexEnv, apexEnv * 0.88, '255,222,138', baseUnit * 0.28 * apexEnv);
+      }
+    }
+
+    // 5. SWORD ART ONLINE "LINK START" LIGHT-TUNNEL RINGS + RADIAL SPEED STREAKS (3.55 -> 4.72s)
+    const saoEnv = envBell(t, 3.55, 4.28, 4.80);
+    if (saoEnv > 0.008) {
+      const maxR = Math.hypot(W, H) * 0.78;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+
+      // Expanding delicate luminous tunnel rings rushing straight past viewer!
+      for (let r = 0; r < 6; r++) {
+        const cyc = ((t - 3.52) * 1.35 + r / 6) % 1.0;
+        const rr = Math.pow(cyc, 2.1) * maxR;
+        const ra = Math.sin(cyc * Math.PI) * 0.38 * saoEnv;
+        if (ra <= 0.01) continue;
+        ctx.strokeStyle = r % 2 === 0 ? `rgba(180,224,255,${ra})` : `rgba(255,244,215,${ra * 0.85})`;
+        ctx.lineWidth = lerp(0.8, 3.4, cyc);
+        ctx.beginPath(); ctx.arc(CX, CY, rr, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      // 48 silky radial light-lines rushing straight outward from dead center!
+      ctx.lineCap = 'round';
+      for (const s of saoStreaks) {
+        const p = (s.phase + (t - 3.50) * s.speed * (0.45 + 1.2 * diveT)) % 1.0;
+        const d0 = Math.pow(p, 2.2) * maxR;
+        const d1 = d0 + s.len * (0.28 + 1.65 * Math.pow(p, 1.35)) * maxR;
+        ctx.strokeStyle = s.col;
+        ctx.globalAlpha = s.alpha * Math.sin(p * Math.PI) * saoEnv;
+        ctx.lineWidth = s.w * (0.5 + 1.4 * p);
+        ctx.beginPath();
+        ctx.moveTo(CX + Math.cos(s.ang) * d0, CY + Math.sin(s.ang) * d0);
+        ctx.lineTo(CX + Math.cos(s.ang) * d1, CY + Math.sin(s.ang) * d1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 6. PHASE 4 & 5: Echo-trails + PURE DEAD-CENTER VECTOR LOGO + PROGRESSIVE BLUR RUSH!
+    const levHold = (1 - seg(t, 3.45, 3.84)) * Math.sin(seg(t, 2.5, 3.7) * Math.PI * 1.4) * (-baseUnit * 0.005);
+
+    ctx.save();
+    // Anchor DEAD CENTER (CX, CY) -> rushes straight into your face symmetrically!
+    ctx.translate(CX, CY);
+    ctx.scale(rushScale, rushScale);
+    ctx.translate(-CX, -CY);
+
+    // 4 staggered TikTok echo-trail vector outlines on lock-in
+    const ghosts = [
+      { d: 0.00, s0: 1.36, col: 'rgba(80,166,255,', a: 0.62, lw: 2.2 },
+      { d: 0.05, s0: 1.24, col: 'rgba(96,226,130,', a: 0.54, lw: 1.9 },
+      { d: 0.10, s0: 1.14, col: 'rgba(255,218,74,', a: 0.46, lw: 1.6 },
+      { d: 0.15, s0: 1.06, col: 'rgba(255,96,86,',  a: 0.42, lw: 1.4 },
+    ];
+    for (const gh of ghosts) {
+      const gt = seg(t, 2.16 + gh.d, 2.86 + gh.d);
+      if (gt <= 0 || gt >= 1) continue;
+      const gs = LOGO_SIZE * lerp(gh.s0, 1.0, easeOutExpo(gt));
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.translate(CX, CY + levHold);
+      ctx.scale(gs, gs);
+      ctx.strokeStyle = `${gh.col}${gh.a * Math.sin(Math.pow(gt, 0.5) * Math.PI)})`;
+      ctx.lineWidth = gh.lw / gs;
+      ctx.stroke(archPathUnit);
+      ctx.restore();
+    }
+
+    const revealProg = seg(t, 2.16, 2.55);
+    if (revealProg > 0.001 && logoRushAlpha > 0.003) {
+      const spring = springM3(seg(t, 2.16, 3.12));
+      const drawSize = LOGO_SIZE * lerp(0.92, 1.0, spring);
+      const cyNow = CY + levHold;
+      const alpha = easeOutCubic(revealProg) * logoRushAlpha;
+
+      // Soft feathered volumetric silhouette bloom (zero hard outer rim!)
+      const spriteSpan = drawSize * (512 / 260);
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = alpha * (0.44 + preGlow * 0.35);
+      ctx.drawImage(glowWide, CX - spriteSpan * 0.56, cyNow - spriteSpan * 0.56, spriteSpan * 1.12, spriteSpan * 1.12);
+      ctx.globalAlpha = alpha * (0.28 + preGlow * 0.25);
+      ctx.drawImage(glowTight, CX - spriteSpan * 0.5, cyNow - spriteSpan * 0.5, spriteSpan, spriteSpan);
+      ctx.restore();
+
+      // Main logo: crisp vector during hold (diveT == 0), soft optical blur dissolve as it rushes into your face!
+      ctx.save();
+      ctx.translate(CX, cyNow);
+      if (diveBlurPx > 0.4) {
+        // Draw pre-baked crisp sprite with real Gaussian optical blur so it genuinely MELTS straight into your face!
+        ctx.filter = `blur(${diveBlurPx.toFixed(1)}px)`;
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(glowBuf, -spriteSpan * 0.5, -spriteSpan * 0.5, spriteSpan, spriteSpan);
+        ctx.filter = 'none';
+        // Subtle luminous white-core bloom layered over blurred arch
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = alpha * clamp(diveT * 1.35) * 0.65;
+        ctx.drawImage(glowWide, -spriteSpan * 0.56, -spriteSpan * 0.56, spriteSpan * 1.12, spriteSpan * 1.12);
+      } else {
+        ctx.globalAlpha = alpha;
+        paintArchInto(ctx, drawSize, t, seg(t, 2.40, 3.06));
+      }
+      ctx.restore();
+
+      // Soft anamorphic apex shimmer on hold
+      const grazeA = envBell(t, 2.38, 2.75, 3.55) * 0.26 * logoRushAlpha;
+      if (grazeA > 0.01 && rushScale < 1.3) {
+        drawAnamorphicFlare(CX, cyNow - drawSize * 0.45, drawSize * 0.14, grazeA, '255,228,175', drawSize * 0.56);
+      }
+    }
+
+    ctx.restore(); // end dead-center rush transform
+
+    // 7. SWORD ART ONLINE FULL-SCREEN LUMINOUS LIGHT-BLOOM DISSOLVE (3.92 -> 4.95s)!
+    // Screen literally brightens up smoothly into dreamy pearl-white daylight as the blurred logo vanishes!
+    if (whiteOut > 0.004) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'source-over';
+      // Warm iridescent center glow racing outward to fill the entire viewport
+      const radMax = Math.hypot(W, H) * 0.85;
+      const wg = ctx.createRadialGradient(CX, CY, 0, CX, CY, Math.max(10, radMax * (0.28 + 0.95 * whiteOut)));
+      wg.addColorStop(0.00, `rgba(255,255,255,${clamp(whiteOut * 1.25)})`);
+      wg.addColorStop(0.55, `rgba(235,245,255,${clamp(whiteOut * 1.08)})`);
+      wg.addColorStop(1.00, `rgba(218,236,255,${clamp(whiteOut * 0.96)})`);
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Final gentle full-frame veil to pure serene pearl-white light
+      const veil = easeInOutCubic(seg(t, 4.35, 4.78));
+      if (veil > 0.01) {
+        ctx.fillStyle = `rgba(248,251,255,${veil})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.restore();
+    }
+
+    // 8. Subtle OLED anti-banding grain (fades cleanly before bright white-out)
+    if (whiteOut < 0.85) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = 0.20 * (1 - whiteOut);
+      ctx.fillStyle = grainPat;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+  }
+
+  window.renderFrame = renderFrame;
+  window.__READY__ = true;
+  if (renderMode) { renderFrame(0); return; }
+
+  // Live native-DPR playback (60-144Hz buttery smooth!)
+  let muted = mutedInit, closed = false, rafId = 0, startTs = 0, loopTimer = 0, failsafeTimer = 0;
+  let sentStart = false, sentPeak = false;
+  const postHost = msg => { try { window.chrome?.webview?.postMessage(msg); } catch {} };
+
+  function closeNow(skipEarly = false) {
+    if (closed) return;
+    closed = true;
+    cancelAnimationFrame(rafId); clearTimeout(loopTimer); clearTimeout(failsafeTimer);
+    if (!extAudio) { try { sfx.pause(); } catch {} }
+    if (!preview) {
+      if (window.chrome && window.chrome.webview) {
+        postHost(skipEarly ? 'SKIP' : 'PEAK_WHITE');
+      } else {
+        window.close();
+      }
+      document.body.style.background = skipEarly ? '#000000' : '#F8FBFF';
+      ctx.fillStyle = skipEarly ? '#000000' : '#F8FBFF'; ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function tick(now) {
+    if (closed) return;
+    const elapsed = (now - startTs) / 1000;
+    if (!preview && window.chrome && window.chrome.webview) {
+      if (!sentStart) {
+        renderFrame(0);
+        sentStart = true;
+        postHost('STARTED');
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      if (elapsed >= PEAK_T && !sentPeak) {
+        renderFrame(DUR);
+        sentPeak = true;
+        requestAnimationFrame(() => postHost('PEAK_WHITE'));
+        return;
+      }
+      renderFrame(Math.min(elapsed, DUR));
+      rafId = requestAnimationFrame(tick);
+      return;
+    }
+
+    // Standalone preview / loop mode (includes white -> gentle clear dissolve demo)
+    const previewDur = loopMode ? 7.05 : 6.95;
+    if (elapsed >= previewDur) {
+      ctx.fillStyle = '#0D0E12'; ctx.fillRect(0, 0, W, H);
+      if (loopMode) loopTimer = setTimeout(startRun, 550);
+      else if (preview) hud.classList.add('show');
+      else closeNow(false);
+      return;
+    }
+    if (elapsed <= PEAK_T) {
+      renderFrame(elapsed);
+    } else {
+      const p = clamp((elapsed - PEAK_T) / 1.05);
+      const veilA = Math.pow(1 - p, 2.15);
+      ctx.fillStyle = '#0D0E12'; ctx.fillRect(0, 0, W, H);
+      if (veilA > 0.004) {
+        ctx.fillStyle = `rgba(248,251,255,${veilA})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  function startRun() {
+    cancelAnimationFrame(rafId); clearTimeout(loopTimer);
+    if (hud) hud.classList.toggle('show', loopMode);
+    if (hintBtn) hintBtn.classList.remove('show');
+    startTs = performance.now();
+    if (!extAudio) {
+      try {
+        sfx.currentTime = 0; sfx.muted = muted; sfx.volume = 0.90;
+        if (!muted) sfx.play().catch(() => { if (preview && hintBtn) hintBtn.classList.add('show'); });
+      } catch {}
+    }
+    rafId = requestAnimationFrame(tick);
+  }
+
+  if (hintBtn) {
+    hintBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      muted = false; sfx.muted = false; hintBtn.classList.remove('show');
+      sfx.currentTime = (performance.now() - startTs) / 1000;
+      sfx.play().catch(() => {});
+    });
+  }
+
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { preview ? window.close() : closeNow(true); }
+    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); preview ? startRun() : closeNow(true); }
+    else if (e.key.toLowerCase() === 'm') { muted = !muted; if (!extAudio) sfx.muted = muted; else postHost('TOGGLE_MUTE'); }
+    else if (e.key.toLowerCase() === 'f' && preview) {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    }
+  });
+  document.addEventListener('click', () => { preview ? startRun() : closeNow(true); });
+
+  if (!preview) failsafeTimer = setTimeout(() => closeNow(false), Number.isFinite(maxMs) ? maxMs : 8500);
+  startRun();
+})();
+</script>
+</body>
+</html>

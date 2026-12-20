@@ -1,0 +1,19 @@
+# Python / Test caches
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Node / temporary renders
+node_modules/
+_frames*.mjpeg
+_palette.png
+out/*.mjpeg
+*.tmp
+*.log
+
+# User-specific install artifacts
+backup/
+targets.json
+shortcuts-manifest.json
+.env
