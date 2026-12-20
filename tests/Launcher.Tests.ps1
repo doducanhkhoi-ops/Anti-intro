@@ -85,7 +85,9 @@ Describe 'Anti-intro Launcher & Installer Verification' {
 
       & (Join-Path $installDir 'uninstall.ps1') -RemoveFiles -SkipScheduledTask | Out-Null
       $restored = $sh.CreateShortcut($deskLnk)
-      Assert-True ($restored.TargetPath -eq $fakeExe) "Shortcut not restored: $($restored.TargetPath)"
+      Assert-True (Test-Path $restored.TargetPath) "Restored shortcut target missing: $($restored.TargetPath)"
+      Assert-True ((Split-Path -Leaf $restored.TargetPath) -eq 'Antigravity.exe') "Shortcut not restored to Antigravity.exe: $($restored.TargetPath)"
+      Assert-True ((Get-Content $restored.TargetPath -Raw).Trim() -eq 'mock-exe') "Restored shortcut target mismatch: $($restored.TargetPath)"
       Assert-True (-not (Test-Path $installDir)) "Install dir not removed: $installDir"
     } finally {
       $env:LOCALAPPDATA = $origLocal
