@@ -9,7 +9,7 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64-0A66C2?style=flat-square)](https://github.com/doducanhkhoi-ops/Anti-intro)
 [![Render Engine](https://img.shields.io/badge/render-Pure%20Vector%2060--144Hz-6366F1?style=flat-square)](#architecture)
 [![Audio](https://img.shields.io/badge/audio-v9%20Obsidian%20Luxury%2048kHz-111827?style=flat-square)](#visual--sonic-timeline)
-[![CI](https://img.shields.io/github/actions/workflow/status/doducanhkhoi-ops/Anti-intro/ci.yml?branch=main&style=flat-square)](./.github/workflows/ci.yml)
+[![CI](https://github.com/doducanhkhoi-ops/Anti-intro/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/doducanhkhoi-ops/Anti-intro/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-10B981?style=flat-square)](./LICENSE)
 
 [Watch 1080p60 Video (with Sound)](./assets/anti-intro-1080p.mp4) · [Full Installation Guide](#-installation) · [Configuration](#-configuration) · [Run Tests](#-testing--verification) · [Uninstall](#-uninstall--rollback)
@@ -154,16 +154,28 @@ Shortcuts while splash plays: `Esc`, `Space`, `Enter`, or Mouse Click skips imme
 
 ## Testing & Verification
 
-This repository ships automated verification suites covering audio mastering, asset integrity, C# compilation, PowerShell syntax, sandboxed install/rollback, and open-source licensing compliance:
+Every push to `main` is verified automatically on `windows-latest` via **[GitHub Actions CI](https://github.com/doducanhkhoi-ops/Anti-intro/actions/workflows/ci.yml)**. You can run the full verification suite locally with one command:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\tests\run_all_tests.ps1
 ```
 
-Suites included:
-1. **[`tests/test_audio_and_assets.py`](./tests/test_audio_and_assets.py)**: Validates `intro-sfx-v9.wav` (`48kHz`, `16-bit`, stereo, `6.80s`, `<= 0.75` peak headroom, zero DC offset, tail silence settling), geometry JSON & SVG parity, `splash.html` / `AntigravitySplash.cs` binding, and binary headers for exported `.mp4`, `.gif`, and `.png`.
-2. **[`tests/test_license_and_hygiene.py`](./tests/test_license_and_hygiene.py)**: Validates `LICENSE` (MIT), `THIRD-PARTY-NOTICES.md`, JSON config schemas, `.gitignore`, and scans all scripts/sources for leaked tokens or machine-specific hardcoded paths.
-3. **[`tests/Launcher.Tests.ps1`](./tests/Launcher.Tests.ps1)** *(Pester)*: Runs PowerShell AST parsing on every `.ps1` file, performs a live `csc.exe` clean build of `AntigravitySplash.cs`, and executes a full sandboxed `install.ps1` -> shortcut wrap -> `uninstall.ps1 -RemoveFiles` rollback test without touching the host system.
+### Verified Test Matrix (`12 / 12` Passing)
+
+| Suite | Check | What It Verifies | Status |
+| :--- | :--- | :--- | :---: |
+| **[`test_audio_and_assets.py`](./tests/test_audio_and_assets.py)** | `test_v9_wav_format_and_mastering` | `48kHz`, `16-bit`, stereo PCM, `6.80s`, `<= 0.75` peak headroom, zero DC offset, silent tail | Passed |
+| **[`test_audio_and_assets.py`](./tests/test_audio_and_assets.py)** | `test_vector_geometry_and_splash_sync` | `72`-node arch geometry parity across `logo-geometry.json`, `logo.svg`, `splash.html`, and `AntigravitySplash.cs` | Passed |
+| **[`test_audio_and_assets.py`](./tests/test_audio_and_assets.py)** | `test_exported_media_artifacts_present_and_valid` | Valid binary headers & non-empty payloads for `anti-intro-1080p.mp4`, `preview.gif`, and `banner.png` | Passed |
+| **[`test_license_and_hygiene.py`](./tests/test_license_and_hygiene.py)** | `test_mit_license_present_and_valid` | Valid `MIT License` copyright & permission grant | Passed |
+| **[`test_license_and_hygiene.py`](./tests/test_license_and_hygiene.py)** | `test_third_party_notices_present` | Edge WebView2, Google Antigravity, and dev-tool attributions | Passed |
+| **[`test_license_and_hygiene.py`](./tests/test_license_and_hygiene.py)** | `test_config_schema_valid` | `config.example.json` & `launcher/config.json` defaults (`enabled`, `display`, `maxDurationMs`) | Passed |
+| **[`test_license_and_hygiene.py`](./tests/test_license_and_hygiene.py)** | `test_gitignore_present_and_no_scratch_junk` | Clean repo tree with no temporary/scratch artifacts tracked | Passed |
+| **[`test_license_and_hygiene.py`](./tests/test_license_and_hygiene.py)** | `test_no_hardcoded_personal_paths_or_secrets` | Zero leaked tokens, credentials, or machine-specific paths | Passed |
+| **[`Launcher.Tests.ps1`](./tests/Launcher.Tests.ps1)** | `ships valid MIT LICENSE and THIRD-PARTY-NOTICES.md` | Pester check for license & third-party compliance files | Passed |
+| **[`Launcher.Tests.ps1`](./tests/Launcher.Tests.ps1)** | `parses all PowerShell scripts with zero syntax errors` | PowerShell AST parser validation across every `.ps1` script | Passed |
+| **[`Launcher.Tests.ps1`](./tests/Launcher.Tests.ps1)** | `compiles AntigravitySplash.cs cleanly to a temporary binary via csc.exe` | Fresh `.NET 4` `csc.exe` build from `launcher/AntigravitySplash.cs` | Passed |
+| **[`Launcher.Tests.ps1`](./tests/Launcher.Tests.ps1)** | `executes sandboxed install and full uninstall rollback without mutating real system` | Full sandbox `install.ps1` -> `.lnk` wrap -> `uninstall.ps1 -RemoveFiles` rollback | Passed |
 
 ---
 
